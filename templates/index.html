@@ -1,0 +1,1317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard | Security Operations Center</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- Chart.js for dashboard graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo-container">
+            <div class="logo-icon">N</div>
+            <div class="logo-text">
+                <span class="logo-title">NetGuard</span>
+                <span class="logo-subtitle">SECURITY OPERATIONS</span>
+            </div>
+        </div>
+
+        <div class="menu-label">MONITORING</div>
+
+        <nav>
+            <button class="nav-link active" data-tab="overview">
+                <span class="nav-icon">◈</span>
+                <span>Dashboard</span>
+            </button>
+
+            <button class="nav-link" data-tab="live">
+                <span class="nav-icon">◉</span>
+                <span>Live Monitoring</span>
+            </button>
+
+            <button class="nav-link" data-tab="tests">
+                <span class="nav-icon">▤</span>
+                <span>Test Results</span>
+            </button>
+
+            <button class="nav-link" data-tab="traffic">
+                <span class="nav-icon">⌁</span>
+                <span>Traffic Analysis</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>System Active</strong>
+                    <small>Monitoring service</small>
+                </div>
+            </div>
+
+            <p>Network Intrusion Detection System</p>
+            <small class="sidebar-version">NetGuard SOC · v1.0</small>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">SECURITY OPERATIONS CENTER</div>
+                <h1 id="page-title">Dashboard Overview</h1>
+                <p>Network security monitoring and threat analysis</p>
+            </div>
+
+            <div class="top-status">
+                <span class="status-dot"></span>
+                <span>Monitoring Dashboard</span>
+            </div>
+        </header>
+
+
+        <!-- ================= OVERVIEW ================= -->
+
+        <section class="tab-page active" id="overview">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Security Overview</h2>
+                    <p>Real-time summary of network activity and detected events.</p>
+                </div>
+                <span class="data-indicator">● DATA REFRESHES EVERY 5 SECONDS</span>
+            </div>
+
+            <!-- KPI CARDS -->
+            <div class="stats-grid">
+
+                <div class="stat-card blue">
+                    <div class="stat-top">
+                        <span class="stat-label">LIVE ALERTS</span>
+                        <span class="stat-icon">◉</span>
+                    </div>
+                    <h2 id="live-alert-count">{{ data.total_live_alerts }}</h2>
+                    <p>Detected from live traffic</p>
+                </div>
+
+                <div class="stat-card purple">
+                    <div class="stat-top">
+                        <span class="stat-label">TEST ALERTS</span>
+                        <span class="stat-icon">▤</span>
+                    </div>
+                    <h2 id="test-alert-count">{{ data.total_test_alerts }}</h2>
+                    <p>Controlled test detections</p>
+                </div>
+
+                <div class="stat-card orange">
+                    <div class="stat-top">
+                        <span class="stat-label">SOURCE IPs</span>
+                        <span class="stat-icon">⌖</span>
+                    </div>
+                    <h2 id="source-ip-count">{{ data.unique_ips }}</h2>
+                    <p>Unique live alert sources</p>
+                </div>
+
+                <div class="stat-card green">
+                    <div class="stat-top">
+                        <span class="stat-label">CAPTURED PACKETS</span>
+                        <span class="stat-icon">⌁</span>
+                    </div>
+                    <h2 id="packet-count">{{ data.total_packets }}</h2>
+                    <p>Records in live traffic CSV</p>
+                </div>
+
+            </div>
+
+
+            <!-- OVERVIEW CHARTS -->
+            <div class="chart-grid">
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Network Packet Activity</h2>
+                            <p>Packet sizes from recent captured traffic</p>
+                        </div>
+                        <span class="chart-tag">TRAFFIC</span>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="overviewTrafficChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Alert Severity</h2>
+                            <p>Distribution of detected live alerts</p>
+                        </div>
+                        <span class="chart-tag">ALERTS</span>
+                    </div>
+
+                    <div class="chart-container doughnut-container">
+                        <canvas id="overviewSeverityChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- RECENT ALERTS -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Recent Live Alerts</h2>
+                        <p>Latest events detected by the monitoring engine</p>
+                    </div>
+
+                    <button class="view-button" data-tab="live">
+                        View All <span>→</span>
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Alert Type</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recent-live-alerts">
+                            {% for alert in data.live_alerts[:5] %}
+                            <tr>
+                                <td>{{ alert.id }}</td>
+                                <td>{{ alert.alert_type }}</td>
+                                <td>{{ alert.source_ip }}</td>
+                                <td>{{ alert.destination_ip }}</td>
+                                <td>
+                                    <span class="severity {{ alert.severity|lower }}">
+                                        {{ alert.severity }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5">No live alerts available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+            <!-- DETECTION CATEGORIES -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Detection Categories</h2>
+                        <p>Alert counts grouped by detection type</p>
+                    </div>
+                </div>
+
+                <div id="alert-categories" class="category-list">
+                    {% for alert_type, count in data.alert_types.items() %}
+                    <div class="category-row">
+                        <span>{{ alert_type }}</span>
+                        <strong>{{ count }}</strong>
+                    </div>
+                    {% else %}
+                    <p class="empty-message">No detection categories available.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= LIVE MONITORING ================= -->
+
+        <section class="tab-page" id="live">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Live Network Monitoring</h2>
+                    <p>Review alerts generated from actual network traffic.</p>
+                </div>
+                <span class="live-tag">● LIVE DATA</span>
+            </div>
+
+            <div class="mini-stat-grid">
+                <div class="mini-stat">
+                    <span>Total Live Alerts</span>
+                    <strong id="live-page-alert-count">{{ data.total_live_alerts }}</strong>
+                </div>
+
+                <div class="mini-stat">
+                    <span>Unique Alert Types</span>
+                    <strong id="live-type-count">0</strong>
+                </div>
+
+                <div class="mini-stat">
+                    <span>High / Critical Alerts</span>
+                    <strong id="live-high-count">0</strong>
+                </div>
+            </div>
+
+            <div class="panel chart-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Live Alert Distribution</h2>
+                        <p>Number of alerts grouped by detection category</p>
+                    </div>
+                </div>
+
+                <div class="chart-container chart-container-medium">
+                    <canvas id="liveAlertChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Live Detection Alerts</h2>
+                        <p>Security events recorded by NetGuard</p>
+                    </div>
+                    <span class="live-tag">● LIVE DATA</span>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Timestamp</th>
+                                <th>Alert Type</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="live-alerts-table">
+                            {% for alert in data.live_alerts %}
+                            <tr>
+                                <td>{{ alert.id }}</td>
+                                <td>{{ alert.timestamp }}</td>
+                                <td>{{ alert.alert_type }}</td>
+                                <td>{{ alert.source_ip }}</td>
+                                <td>{{ alert.destination_ip }}</td>
+                                <td>
+                                    <span class="severity {{ alert.severity|lower }}">
+                                        {{ alert.severity }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6">No live alerts available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= TEST RESULTS ================= -->
+
+        <section class="tab-page" id="tests">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Security Test Results</h2>
+                    <p>Review controlled PCAP and test detection records.</p>
+                </div>
+                <span class="test-tag">TEST ENVIRONMENT</span>
+            </div>
+
+            <div class="mini-stat-grid">
+                <div class="mini-stat">
+                    <span>Total Test Alerts</span>
+                    <strong id="test-page-alert-count">{{ data.total_test_alerts }}</strong>
+                </div>
+
+                <div class="mini-stat">
+                    <span>Detection Categories</span>
+                    <strong id="test-type-count">0</strong>
+                </div>
+
+                <div class="mini-stat">
+                    <span>High / Critical Test Alerts</span>
+                    <strong id="test-high-count">0</strong>
+                </div>
+            </div>
+
+            <div class="panel chart-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Test Alert Severity</h2>
+                        <p>Severity distribution of controlled test detections</p>
+                    </div>
+                </div>
+
+                <div class="chart-container chart-container-medium">
+                    <canvas id="testSeverityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Test Detection Records</h2>
+                        <p>Historical test alerts stored in the database</p>
+                    </div>
+                    <span class="test-tag">TEST DATA</span>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Timestamp</th>
+                                <th>Alert Type</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="test-alerts-table">
+                            {% for alert in data.test_alerts %}
+                            <tr>
+                                <td>{{ alert.id }}</td>
+                                <td>{{ alert.timestamp }}</td>
+                                <td>{{ alert.alert_type }}</td>
+                                <td>{{ alert.source_ip }}</td>
+                                <td>{{ alert.destination_ip }}</td>
+                                <td>
+                                    <span class="severity {{ alert.severity|lower }}">
+                                        {{ alert.severity }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6">No test alerts available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= TRAFFIC ANALYSIS ================= -->
+
+        <section class="tab-page" id="traffic">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Network Traffic Analysis</h2>
+                    <p>Inspect captured packets and monitor network activity.</p>
+                </div>
+                <span class="chart-tag">NETWORK ANALYTICS</span>
+            </div>
+
+            <!-- CAPTURE CONTROLS -->
+            <div class="panel capture-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Live Packet Capture</h2>
+                        <p>Control the Scapy network monitoring service</p>
+                    </div>
+                    <span class="live-tag">NETWORK MONITOR</span>
+                </div>
+
+                <div class="capture-status-row">
+                    <div>
+                        <span class="muted-label">CAPTURE STATUS</span>
+                        <strong id="capture-status" class="capture-status">Checking...</strong>
+                    </div>
+
+                    <div class="capture-controls">
+                        <button id="start-capture-btn"
+                                class="btn-primary"
+                                type="button"
+                                onclick="startNetworkCapture()">
+                            ▶ Start Capture
+                        </button>
+
+                        <button id="stop-capture-btn"
+                                class="btn-danger"
+                                type="button"
+                                onclick="stopNetworkCapture()"
+                                disabled>
+                            ■ Stop Capture
+                        </button>
+                    </div>
+                </div>
+
+                <p id="capture-message" class="capture-message"></p>
+            </div>
+
+
+            <!-- PACKET COUNT -->
+            <div class="mini-stat-grid">
+                <div class="mini-stat">
+                    <span>Total Captured Packets</span>
+                    <strong id="traffic-packet-count">{{ data.total_packets }}</strong>
+                </div>
+            </div>
+
+
+            <!-- TRAFFIC CHARTS -->
+            <div class="chart-grid">
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Protocol Distribution</h2>
+                            <p>Captured packets grouped by protocol</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-container doughnut-container">
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Packet Size Analysis</h2>
+                            <p>Packet sizes from recent captured records</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="packetSizeChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- PROTOCOL CARDS -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Protocol Summary</h2>
+                        <p>Current protocol counts from captured traffic</p>
+                    </div>
+                </div>
+
+                <div class="protocol-grid" id="protocol-distribution">
+                    {% for protocol, count in data.protocols.items() %}
+                    <div class="protocol-card">
+                        <div>
+                            <span>{{ protocol }}</span>
+                            <small>Captured packets</small>
+                        </div>
+                        <strong>{{ count }}</strong>
+                    </div>
+                    {% else %}
+                    <p class="empty-message">No traffic data available.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+
+            <!-- RECENT PACKETS -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Recent Network Packets</h2>
+                        <p>Captured network traffic records</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Protocol</th>
+                                <th>Source Port</th>
+                                <th>Destination Port</th>
+                                <th>Packet Size</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="traffic-table-body">
+                            {% for packet in data.recent_traffic %}
+                            <tr>
+                                <td>{{ packet["Timestamp"] }}</td>
+                                <td>{{ packet["Source IP"] }}</td>
+                                <td>{{ packet["Destination IP"] }}</td>
+                                <td>{{ packet["Protocol"] }}</td>
+                                <td>{{ packet["Source Port"] }}</td>
+                                <td>{{ packet["Destination Port"] }}</td>
+                                <td>{{ packet["Packet Size"] }} bytes</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7">No network packets available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <footer>
+            NetGuard · Network Intrusion Detection and Suspicious Traffic Monitoring System
+        </footer>
+
+    </main>
+</div>
+
+
+<script>
+/* =========================================
+   PAGE NAVIGATION
+========================================= */
+
+const navButtons = document.querySelectorAll("[data-tab]");
+const pages = document.querySelectorAll(".tab-page");
+const pageTitle = document.getElementById("page-title");
+
+const titles = {
+    overview: "Dashboard Overview",
+    live: "Live Network Monitoring",
+    tests: "Security Test Results",
+    traffic: "Network Traffic Analysis"
+};
+
+function showPage(target) {
+    if (!titles[target]) return;
+
+    pages.forEach(page => {
+        page.classList.toggle("active", page.id === target);
+    });
+
+    document.querySelectorAll(".nav-link").forEach(link => {
+        link.classList.toggle("active", link.dataset.tab === target);
+    });
+
+    pageTitle.textContent = titles[target];
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+navButtons.forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.tab));
+});
+
+
+/* =========================================
+   SAFE HTML OUTPUT
+========================================= */
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+
+/* =========================================
+   CHART DEFAULTS
+========================================= */
+
+Chart.defaults.color = "#a9b8cc";
+Chart.defaults.font.family = "Inter, Arial, sans-serif";
+Chart.defaults.font.size = 11;
+
+const chartColors = [
+    "#16b8d4",
+    "#3978e8",
+    "#9b78ed",
+    "#e5a642",
+    "#23bd83",
+    "#e45d70"
+];
+
+const severityColors = {
+    high: "#ef5350",
+    critical: "#d83d59",
+    medium: "#e5a642",
+    low: "#3c91e6",
+    informational: "#16b8d4",
+    info: "#16b8d4"
+};
+
+const charts = {};
+
+function makeChart(id, config) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return null;
+
+    if (charts[id]) {
+        charts[id].destroy();
+    }
+
+    charts[id] = new Chart(canvas, config);
+    return charts[id];
+}
+
+function updateChart(id, labels, values, type = "bar", label = "Count") {
+    if (!charts[id]) return;
+
+    charts[id].data.labels = labels;
+    charts[id].data.datasets[0].data = values;
+    charts[id].data.datasets[0].label = label;
+    charts[id].update("none");
+}
+
+function baseScales() {
+    return {
+        x: {
+            grid: { color: "rgba(150,170,195,0.08)" },
+            ticks: { color: "#93a6bd" }
+        },
+        y: {
+            beginAtZero: true,
+            grid: { color: "rgba(150,170,195,0.10)" },
+            ticks: { color: "#93a6bd", precision: 0 }
+        }
+    };
+}
+
+
+/* =========================================
+   CHART INITIALIZATION
+========================================= */
+
+function initializeCharts() {
+
+    makeChart("overviewTrafficChart", {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Packet Size (bytes)",
+                data: [],
+                borderColor: "#16b8d4",
+                backgroundColor: "rgba(22,184,212,0.12)",
+                borderWidth: 2,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: true, labels: { color: "#a9b8cc" } }
+            },
+            scales: baseScales()
+        }
+    });
+
+
+    makeChart("overviewSeverityChart", {
+        type: "doughnut",
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: [],
+                borderColor: "#17263d",
+                borderWidth: 4,
+                hoverOffset: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#a9b8cc",
+                        padding: 16,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+
+
+    makeChart("liveAlertChart", {
+        type: "bar",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Alerts",
+                data: [],
+                backgroundColor: "#3978e8",
+                borderRadius: 5,
+                maxBarThickness: 36
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: baseScales()
+        }
+    });
+
+
+    makeChart("testSeverityChart", {
+        type: "doughnut",
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: [],
+                borderColor: "#17263d",
+                borderWidth: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#a9b8cc",
+                        padding: 16,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+
+
+    makeChart("protocolChart", {
+        type: "doughnut",
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: chartColors,
+                borderColor: "#17263d",
+                borderWidth: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#a9b8cc",
+                        padding: 16,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+
+
+    makeChart("packetSizeChart", {
+        type: "bar",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Packet Size (bytes)",
+                data: [],
+                backgroundColor: "rgba(22,184,212,0.75)",
+                borderRadius: 4,
+                maxBarThickness: 24
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: baseScales()
+        }
+    });
+}
+
+
+/* =========================================
+   ALERT HELPERS
+========================================= */
+
+function severityClass(severity) {
+    const value = String(severity || "informational").toLowerCase();
+
+    if (value.includes("critical")) return "critical";
+    if (value.includes("high")) return "high";
+    if (value.includes("medium")) return "medium";
+    if (value.includes("low")) return "low";
+
+    return "informational";
+}
+
+function renderAlerts(alerts) {
+    if (!alerts || alerts.length === 0) {
+        return '<tr><td colspan="6">No alerts available.</td></tr>';
+    }
+
+    return alerts.map(alert => {
+        const severity = escapeHTML(alert.severity);
+        const severityStyle = severityClass(alert.severity);
+
+        return `
+            <tr>
+                <td>${escapeHTML(alert.id)}</td>
+                <td>${escapeHTML(alert.timestamp)}</td>
+                <td>${escapeHTML(alert.alert_type)}</td>
+                <td>${escapeHTML(alert.source_ip)}</td>
+                <td>${escapeHTML(alert.destination_ip)}</td>
+                <td>
+                    <span class="severity ${severityStyle}">
+                        ${severity}
+                    </span>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function renderRecentAlerts(alerts) {
+    const body = document.getElementById("recent-live-alerts");
+
+    body.innerHTML = alerts && alerts.length
+        ? alerts.slice(0, 5).map(alert => `
+            <tr>
+                <td>${escapeHTML(alert.id)}</td>
+                <td>${escapeHTML(alert.alert_type)}</td>
+                <td>${escapeHTML(alert.source_ip)}</td>
+                <td>${escapeHTML(alert.destination_ip)}</td>
+                <td>
+                    <span class="severity ${severityClass(alert.severity)}">
+                        ${escapeHTML(alert.severity)}
+                    </span>
+                </td>
+            </tr>
+        `).join("")
+        : '<tr><td colspan="5">No live alerts available.</td></tr>';
+}
+
+function countSeverities(alerts) {
+    const counts = {};
+
+    (alerts || []).forEach(alert => {
+        const name = String(alert.severity || "Informational");
+        counts[name] = (counts[name] || 0) + 1;
+    });
+
+    return counts;
+}
+
+function updateDoughnut(id, counts) {
+    if (!charts[id]) return;
+
+    const labels = Object.keys(counts);
+    const values = Object.values(counts);
+
+    charts[id].data.labels = labels;
+    charts[id].data.datasets[0].data = values;
+    charts[id].data.datasets[0].backgroundColor = labels.map(
+        label => severityColors[label.toLowerCase()] || "#16b8d4"
+    );
+
+    charts[id].update("none");
+}
+
+
+/* =========================================
+   UPDATE CHARTS WITH REAL DATA
+========================================= */
+
+function updateCharts(data) {
+
+    const liveAlerts = data.live_alerts || [];
+    const testAlerts = data.test_alerts || [];
+    const packets = data.recent_traffic || [];
+    const protocols = data.protocols || {};
+
+    // Overview: packet size activity from recent records
+    const recentPackets = packets.slice(-20);
+
+    const packetLabels = recentPackets.map((packet, index) => {
+        return packet["Timestamp"] || `Packet ${index + 1}`;
+    });
+
+    const packetSizes = recentPackets.map(packet =>
+        Number(packet["Packet Size"]) || 0
+    );
+
+    updateChart(
+        "overviewTrafficChart",
+        packetLabels,
+        packetSizes,
+        "line",
+        "Packet Size (bytes)"
+    );
+
+    // Overview: live alert severity
+    updateDoughnut("overviewSeverityChart", countSeverities(liveAlerts));
+
+    // Live page: alert categories
+    const liveTypes = {};
+
+    liveAlerts.forEach(alert => {
+        const type = alert.alert_type || "Other";
+        liveTypes[type] = (liveTypes[type] || 0) + 1;
+    });
+
+    updateChart(
+        "liveAlertChart",
+        Object.keys(liveTypes),
+        Object.values(liveTypes),
+        "bar",
+        "Alerts"
+    );
+
+    document.getElementById("live-type-count").textContent =
+        Object.keys(liveTypes).length;
+
+    document.getElementById("live-high-count").textContent =
+        liveAlerts.filter(alert =>
+            ["high", "critical"].includes(
+                String(alert.severity || "").toLowerCase()
+            )
+        ).length;
+
+    // Test page: test severity
+    updateDoughnut("testSeverityChart", countSeverities(testAlerts));
+
+    const testTypes = new Set(
+        testAlerts.map(alert => alert.alert_type || "Other")
+    );
+
+    document.getElementById("test-type-count").textContent =
+        testTypes.size;
+
+    document.getElementById("test-high-count").textContent =
+        testAlerts.filter(alert =>
+            ["high", "critical"].includes(
+                String(alert.severity || "").toLowerCase()
+            )
+        ).length;
+
+    // Traffic page: protocol distribution
+    if (charts.protocolChart) {
+        charts.protocolChart.data.labels = Object.keys(protocols);
+        charts.protocolChart.data.datasets[0].data =
+            Object.values(protocols).map(Number);
+        charts.protocolChart.update("none");
+    }
+
+    // Traffic page: packet size
+    updateChart(
+        "packetSizeChart",
+        packetLabels,
+        packetSizes,
+        "bar",
+        "Packet Size (bytes)"
+    );
+}
+
+
+/* =========================================
+   UPDATE TRAFFIC TABLE
+========================================= */
+
+function updateTrafficTable(packets) {
+    const tableBody = document.getElementById("traffic-table-body");
+
+    if (!packets || packets.length === 0) {
+        tableBody.innerHTML =
+            '<tr><td colspan="7">No network packets available.</td></tr>';
+        return;
+    }
+
+    tableBody.innerHTML = packets.map(packet => {
+        const values = [
+            packet["Timestamp"],
+            packet["Source IP"],
+            packet["Destination IP"],
+            packet["Protocol"],
+            packet["Source Port"],
+            packet["Destination Port"],
+            `${packet["Packet Size"]} bytes`
+        ];
+
+        return `<tr>${values.map(value =>
+            `<td>${escapeHTML(value)}</td>`
+        ).join("")}</tr>`;
+    }).join("");
+}
+
+
+/* =========================================
+   UPDATE DASHBOARD DATA
+========================================= */
+
+async function updateDashboard() {
+    try {
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Dashboard API request failed");
+        }
+
+        const data = await response.json();
+
+        const liveAlerts = data.live_alerts || [];
+        const testAlerts = data.test_alerts || [];
+
+        // Overview cards
+        document.getElementById("live-alert-count").textContent =
+            data.total_live_alerts ?? 0;
+
+        document.getElementById("test-alert-count").textContent =
+            data.total_test_alerts ?? 0;
+
+        document.getElementById("source-ip-count").textContent =
+            data.unique_ips ?? 0;
+
+        document.getElementById("packet-count").textContent =
+            data.total_packets ?? 0;
+
+        // Recent live alerts
+        renderRecentAlerts(liveAlerts);
+
+        // Detection categories
+        const categories = Object.entries(data.alert_types || {});
+
+        document.getElementById("alert-categories").innerHTML =
+            categories.length
+                ? categories.map(([type, count]) => `
+                    <div class="category-row">
+                        <span>${escapeHTML(type)}</span>
+                        <strong>${escapeHTML(count)}</strong>
+                    </div>
+                `).join("")
+                : '<p class="empty-message">No detection categories available.</p>';
+
+        // Live page
+        document.getElementById("live-page-alert-count").textContent =
+            data.total_live_alerts ?? 0;
+
+        document.getElementById("live-alerts-table").innerHTML =
+            liveAlerts.length
+                ? liveAlerts.map(alert => `
+                    <tr>
+                        <td>${escapeHTML(alert.id)}</td>
+                        <td>${escapeHTML(alert.timestamp)}</td>
+                        <td>${escapeHTML(alert.alert_type)}</td>
+                        <td>${escapeHTML(alert.source_ip)}</td>
+                        <td>${escapeHTML(alert.destination_ip)}</td>
+                        <td>
+                            <span class="severity ${severityClass(alert.severity)}">
+                                ${escapeHTML(alert.severity)}
+                            </span>
+                        </td>
+                    </tr>
+                `).join("")
+                : '<tr><td colspan="6">No live alerts available.</td></tr>';
+
+        // Test page
+        document.getElementById("test-page-alert-count").textContent =
+            data.total_test_alerts ?? 0;
+
+        document.getElementById("test-alerts-table").innerHTML =
+            renderAlerts(testAlerts);
+
+        // Traffic page
+        document.getElementById("traffic-packet-count").textContent =
+            data.total_packets ?? 0;
+
+        updateTrafficTable(data.recent_traffic || []);
+
+        const protocols = Object.entries(data.protocols || {});
+
+        document.getElementById("protocol-distribution").innerHTML =
+            protocols.length
+                ? protocols.map(([protocol, count]) => `
+                    <div class="protocol-card">
+                        <div>
+                            <span>${escapeHTML(protocol)}</span>
+                            <small>Captured packets</small>
+                        </div>
+                        <strong>${escapeHTML(count)}</strong>
+                    </div>
+                `).join("")
+                : '<p class="empty-message">No traffic data available.</p>';
+
+        // Refresh graphs using the returned API data
+        updateCharts(data);
+
+    } catch (error) {
+        console.error("Dashboard refresh error:", error);
+    }
+}
+
+
+/* =========================================
+   START NETWORK CAPTURE
+========================================= */
+
+async function startNetworkCapture() {
+    const button = document.getElementById("start-capture-btn");
+    const message = document.getElementById("capture-message");
+
+    button.disabled = true;
+    message.textContent = "Starting packet capture...";
+
+    try {
+        const response = await fetch("/api/capture/start", {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Capture start failed");
+        }
+
+        message.textContent = result.message || "Capture started.";
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+
+    await updateCaptureStatus();
+}
+
+
+/* =========================================
+   STOP NETWORK CAPTURE
+========================================= */
+
+async function stopNetworkCapture() {
+    const button = document.getElementById("stop-capture-btn");
+    const message = document.getElementById("capture-message");
+
+    button.disabled = true;
+    message.textContent = "Stopping packet capture...";
+
+    try {
+        const response = await fetch("/api/capture/stop", {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Capture stop failed");
+        }
+
+        message.textContent = result.message || "Capture stopped.";
+
+        await updateDashboard();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+
+    await updateCaptureStatus();
+}
+
+
+/* =========================================
+   CAPTURE STATUS
+========================================= */
+
+async function updateCaptureStatus() {
+    try {
+        const response = await fetch("/api/capture/status");
+
+        if (!response.ok) {
+            throw new Error("Capture status request failed");
+        }
+
+        const result = await response.json();
+
+        const status = document.getElementById("capture-status");
+        const startButton = document.getElementById("start-capture-btn");
+        const stopButton = document.getElementById("stop-capture-btn");
+
+        if (result.running) {
+            status.textContent = "● RUNNING";
+            status.className = "capture-status running";
+
+            startButton.disabled = true;
+            stopButton.disabled = false;
+        } else {
+            status.textContent = "● STOPPED";
+            status.className = "capture-status stopped";
+
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        }
+
+    } catch (error) {
+        console.error("Capture status error:", error);
+    }
+}
+
+
+/* =========================================
+   INITIALIZE
+========================================= */
+
+initializeCharts();
+updateDashboard();
+updateCaptureStatus();
+
+setInterval(updateDashboard, 5000);
+setInterval(updateCaptureStatus, 5000);
+
+</script>
+
+</body>
+</html>
